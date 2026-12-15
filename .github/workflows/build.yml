@@ -16,6 +16,17 @@ jobs:
         run: |
           unzip -q SignalOverlay.zip
           sed -i 's/mavenCentral()/maven { url = uri("https:\/\/maven-central.storage-download.googleapis.com\/maven2") }; mavenCentral()/g' SignalOverlay/settings.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+
+          holder = Path("SignalOverlay/app/src/main/java/com/example/overlay/WebHolder.kt")
+          source = holder.read_text()
+          source = source.replace(
+              'val why = (error?.description ?: "unknown") + " (code " + (error?.errorCode ?: 0) + ") " + (request?.url?.host ?: "")',
+              'val description = error?.description?.toString() ?: "unknown"\n                    val code = error?.errorCode ?: 0\n                    val host = request?.url?.host ?: ""\n                    val why = "$description (code $code) $host"',
+          )
+          holder.write_text(source)
+          PY
           cd SignalOverlay
           gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
